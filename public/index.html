@@ -2,7 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>实时聊天室</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#2c6bed">
@@ -11,11 +14,16 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* Telegram 风格聊天背景主题（参考 NodeCrypt 的主题选择器）：背景色/底纹/气泡色/强调色均由 JS 通过变量控制 */
 :root { --chat-bg: linear-gradient(135deg, #7dbfdd 0%, #94d3b5 55%, #bddf98 100%); --chat-pattern: none; --bubble-other: #ffffff; --bubble-other-text: #1b1b1b; --bubble-mine: #effdde; --bubble-mine-text: #1b1b1b; --accent: #2aabee; }
-body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1b1b1b; height: 100vh; display: flex; flex-direction: column; background: #ffffff; }
-header { background: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e6e6e6; }
+html { height: 100%; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1b1b1b; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #ffffff; overscroll-behavior: none; }
+header { background: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e6e6e6; position: relative; }
 header h1 { font-size: 17px; font-weight: 600; }
-#online { font-size: 13px; color: #757575; }
+#online { font-size: 13px; color: #757575; margin-left: auto; }
 #online b { color: var(--accent); }
+/* 更多菜单：桌面端横向排在顶栏右侧；手机端收进 ⋯ 下拉菜单 */
+#moreMenu { display: flex; align-items: center; }
+#moreBtn { display: none; }
+.mbTxt { display: none; }
 #leave, #adminBtn, #inviteBtn, #logoutBtn { background: #f0f0f0; border: none; color: #3c3c3c; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; margin-left: 8px; }
 #encBadge { display: none; font-size: 12px; color: #0a7d3b; background: #e6f7ec; border: 1px solid #bfe8cc; border-radius: 999px; padding: 3px 8px; margin-left: 8px; white-space: nowrap; }
 #announceBar { background: #fff6e0; border-bottom: 1px solid #f0dfae; padding: 8px 16px; font-size: 13px; display: none; align-items: center; gap: 8px; }
@@ -90,20 +98,46 @@ body.dark #themeReset { background: #2c2d33; color: #d7d7de; }
 .toolbtn:disabled { opacity: 0.35; cursor: not-allowed; }
 #text { flex: 1; min-width: 0; background: #f0f0f0; border: none; color: #1b1b1b; border-radius: 999px; padding: 12px 16px; font-size: 15px; outline: none; }
 #msgLockBtn.active { background: var(--accent); color: #fff; }
+#msgPw { flex: 0 0 120px; }
 .pwlock { display: flex; flex-direction: column; gap: 8px; }
 .pwlock-row { display: flex; gap: 6px; }
 .pwlock-input { flex: 1; min-width: 0; background: #f0f0f0; border: none; border-radius: 999px; padding: 8px 12px; font-size: 14px; outline: none; color: #1b1b1b; }
 .pwlock-btn { background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .pwlock-err { font-size: 12px; color: #dc2626; min-height: 14px; }
 @media (max-width: 640px) {
-  header { padding: 8px 10px; gap: 6px; }
+  /* 顶栏：刘海/安全区 + 更紧凑 */
+  header { padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top)); gap: 6px; }
   header h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; flex: none; }
-  #online { display: flex; align-items: center; gap: 4px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-  #online button { flex: none; padding: 4px 8px; font-size: 12px; margin-left: 0; }
-  #inputbar { flex-wrap: wrap; padding: 8px 10px; gap: 4px; }
+  #encBadge .encTxt { display: none; }
+  #online { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  /* ⋯ 更多菜单：下拉面板 */
+  #moreBtn { display: inline-block; background: none; border: none; font-size: 20px; line-height: 1; cursor: pointer; color: #3c3c3c; padding: 4px 6px; flex: none; }
+  #moreMenu { display: none; position: absolute; top: calc(100% + 4px); right: 8px; background: #ffffff; border: 1px solid #e6e6e6; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 6px; z-index: 45; flex-direction: column; align-items: stretch; min-width: 180px; }
+  #moreMenu.open { display: flex; }
+  #moreMenu button { display: block; width: 100%; text-align: left; background: none; border: none; margin: 0; padding: 11px 12px; font-size: 15px; border-radius: 9px; color: #1b1b1b; }
+  #moreMenu button:active { background: #f0f0f0; }
+  #moreMenu .mbTxt { display: inline; }
+  body.dark #moreMenu { background: #23242a; border-color: #3a3b44; }
+  body.dark #moreMenu button { color: #f2f2f2; }
+  body.dark #moreMenu button:active { background: #2c2d33; }
+  body.dark #moreBtn { color: #d7d7de; }
+  /* 消息气泡更宽，手机上更好读 */
+  .msg { max-width: 82%; }
+  /* 输入栏：安全区 + 顺序固定（加密密码框独占一行，工具和焚毁放第二行） */
+  #inputbar { flex-wrap: wrap; padding: 8px 10px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); gap: 4px; }
   #text { flex: 1 1 calc(100% - 64px); order: 1; font-size: 16px; padding: 10px 14px; border-radius: 20px; }
-  #send { order: 2; padding: 10px 16px; }
-  .toolbtn { order: 3; font-size: 18px; padding: 6px 7px; }
+  #send { order: 2; padding: 0; }
+  .toolbtn { order: 3; font-size: 18px; padding: 6px 7px; min-width: 40px; min-height: 40px; }
+  #burnSel { order: 3; max-width: 92px; }
+  #msgPw { order: 0; flex: 1 1 100%; }
+  /* iOS 输入框小于 16px 会自动放大页面，统一 16px 防缩放 */
+  input, select, textarea { font-size: 16px; }
+  /* 登录/进房卡片太高时可滚动，不被刘海和底部小横条遮住 */
+  #join, #siteLogin, #accountLogin { overflow-y: auto; padding: 12px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #join .card, #siteLogin .card, #accountLogin .card { margin: auto; }
+  /* 大图查看：关闭和缩放按钮避开刘海和底部小横条 */
+  #lightboxClose { top: calc(18px + env(safe-area-inset-top)); }
+  #zoomBar { bottom: calc(22px + env(safe-area-inset-bottom)); }
 }
 #send { background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 11px 22px; font-size: 15px; cursor: pointer; }
 #send:active { opacity: .85; }
@@ -293,6 +327,8 @@ body.font-l .msg .bubble { font-size: 17px; }
 /* 壁纸层（照搬 NodeCrypt 的做法）：渐变在 #main 上，涂鸦图案用 ::before 叠加（opacity 0.15 + multiply，深色主题反色 + screen）；图案固定在 #main 上不随消息滚动；#main 的直接子元素都抬到图案之上 */
 #main::before { content: ''; position: absolute; inset: 0; background-image: var(--chat-pattern); background-position: left top; background-size: auto 100%; background-repeat: repeat-x; opacity: .15; mix-blend-mode: multiply; pointer-events: none; z-index: 0; }
 #main > * { position: relative; z-index: 1; }
+/* 修复手机端 ⋯ 菜单被聊天图片盖住：顶栏和消息区同为 z-index 1 且消息区在后，会盖住从顶栏向下展开的下拉菜单（菜单自身的 z-index 45 只在顶栏的层叠上下文内有效）；把顶栏抬到 10，高于消息区，仍低于大图查看（50）与表情回应条（40），不影响它们 */
+#main > header { z-index: 10; }
 body.dark #main::before { filter: invert(1); opacity: .12; mix-blend-mode: screen; }
 #sidebar { display: none; background: #ffffff; border-right: 1px solid #e6e6e6; flex-direction: column; }
 #menuBtn { display: inline-block; background: none; border: none; font-size: 20px; cursor: pointer; color: #3c3c3c; margin-right: 8px; padding: 2px 4px; }
@@ -336,7 +372,7 @@ body.dark #menuBtn { color: #d7d7de; }
   body.sidebar-hidden #sidebar { display: none; }
 }
 @media (max-width: 640px) {
-  #sidebar { display: flex; position: fixed; left: 0; top: 0; bottom: 0; width: 280px; z-index: 40; transform: translateX(-100%); transition: transform .25s; box-shadow: 2px 0 12px rgba(0,0,0,.2); }
+  #sidebar { display: flex; position: fixed; left: 0; top: 0; bottom: 0; width: min(300px, 85vw); z-index: 40; transform: translateX(-100%); transition: transform .25s; box-shadow: 2px 0 12px rgba(0,0,0,.2); padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   #sidebar.open { transform: none; }
   #sideBackdrop.show { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 39; }
 }
@@ -363,8 +399,10 @@ body.dark .unread-line { background: #3a1414; color: #f87171; }
 <div id="sideBackdrop"></div>
 <div id="main">
 <header>
-  <button id="menuBtn" title="收起房间列表">☰</button><h1 id="title">实时聊天室</h1><span id="encBadge" title="端到端加密：服务端看不到明文">🔒 加密房：文字/图片/文件/语音/投票/公告均端到端加密</span>
-  <span id="online">在线 <b id="count">0</b> 人 <span id="status"></span><button id="inviteBtn" style="display:none">🔗 邀请</button><button id="adminBtn" style="display:none">⚙️ 管理</button><button id="searchBtn" title="搜索消息">🔍</button><button id="exportBtn" title="导出聊天记录">⬇️</button><button id="fontBtn" title="字体大小">A</button><button id="themeBtn" title="聊天背景主题">🎨</button><button id="leave">退出房间</button><button id="logoutBtn" title="退出当前账号登录">退出登录</button></span>
+  <button id="menuBtn" title="收起房间列表">☰</button><h1 id="title">实时聊天室</h1><span id="encBadge" title="端到端加密：服务端看不到明文">🔒<span class="encTxt"> 加密房：文字/图片/文件/语音/投票/公告均端到端加密</span></span>
+  <span id="online">在线 <b id="count">0</b> 人 <span id="status"></span></span>
+  <button id="moreBtn" title="更多">⋯</button>
+  <div id="moreMenu"><button id="inviteBtn" style="display:none">🔗<span class="mbTxt"> 邀请</span></button><button id="adminBtn" style="display:none">⚙️<span class="mbTxt"> 管理</span></button><button id="searchBtn" title="搜索消息">🔍<span class="mbTxt"> 搜索消息</span></button><button id="exportBtn" title="导出聊天记录">⬇️<span class="mbTxt"> 导出记录</span></button><button id="fontBtn" title="字体大小"><span id="fontBtnA">A</span><span class="mbTxt"> 字体大小</span></button><button id="themeBtn" title="聊天背景主题">🎨<span class="mbTxt"> 聊天背景</span></button><button id="leave">🚪<span class="mbTxt"> 退出房间</span></button><button id="logoutBtn" title="退出当前账号登录">👋<span class="mbTxt"> 退出登录</span></button></div>
 </header>
 <div id="pinnedBar"><span>📌</span><span class="txt" id="pinnedText"></span><button id="unpinBtn" style="display:none">取消置顶</button></div>
 <div id="announceBar"><span>📢</span><span class="txt" id="announceLatest"></span><button id="announceAllBtn">全部公告</button></div>
@@ -475,7 +513,7 @@ body.dark .unread-line { background: #3a1414; color: #f87171; }
   <button class="toolbtn" id="pollBtn" title="发起投票">📊</button>
   <button class="toolbtn" id="msgLockBtn" title="加密消息：对方输入密码才能查看">🔒</button>
   <textarea id="text" maxlength="500" rows="1" placeholder="输入消息，回车发送，Shift+回车换行（可粘贴图片/文件）"></textarea>
-  <input id="msgPw" type="password" maxlength="64" placeholder="加密密码" style="display:none;flex:0 0 120px;min-width:0;background:#f0f0f0;border:none;border-radius:999px;padding:10px 12px;font-size:14px;outline:none;color:#1b1b1b">
+  <input id="msgPw" type="password" maxlength="64" placeholder="加密密码" style="display:none;min-width:0;background:#f0f0f0;border:none;border-radius:999px;padding:10px 12px;font-size:14px;outline:none;color:#1b1b1b">
   <select id="burnSel" title="阅后即焚：发送后被他人阅读起开始计时，到时自动删除">
     <option value="0">不焚毁</option>
     <option value="10">🔥10秒</option>
@@ -2917,6 +2955,19 @@ document.getElementById('menuBtn').addEventListener('click', function () {
   }
 });
 document.getElementById('sideBackdrop').addEventListener('click', closeSidebar);
+// 手机端 ⋯ 更多菜单：点 ⋯ 展开/收起，点菜单外或点菜单里的按钮后收起
+var moreBtn = document.getElementById('moreBtn');
+var moreMenu = document.getElementById('moreMenu');
+moreBtn.addEventListener('click', function (ev) {
+  ev.stopPropagation();
+  moreMenu.classList.toggle('open');
+});
+document.addEventListener('click', function (ev) {
+  if (!moreMenu.classList.contains('open')) return;
+  if (ev.target === moreBtn || moreMenu.contains(ev.target)) return;
+  moreMenu.classList.remove('open');
+});
+moreMenu.addEventListener('click', function () { moreMenu.classList.remove('open'); });
 setInterval(function () { if (joined) requestSideRooms(); }, 30000);
 var _afterAuth = afterAuth;
 afterAuth = function () { _afterAuth(); requestRooms(); };
@@ -3316,7 +3367,7 @@ function applyFontSize() {
   document.body.classList.remove('font-s', 'font-l');
   if (fs === 's') document.body.classList.add('font-s');
   if (fs === 'l') document.body.classList.add('font-l');
-  document.getElementById('fontBtn').textContent = fs === 's' ? 'A-' : fs === 'l' ? 'A+' : 'A';
+  document.getElementById('fontBtnA').textContent = fs === 's' ? 'A-' : fs === 'l' ? 'A+' : 'A';
 }
 document.getElementById('fontBtn').addEventListener('click', function () {
   var cur = localStorage.getItem('chat_fontsize') || 'm';
