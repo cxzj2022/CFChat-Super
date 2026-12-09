@@ -1817,6 +1817,10 @@ function connect() {
       if (isSiteAdmin && nmErr) nmErr.textContent = '❌ ' + m.message;
       if (m.message.indexOf('邀请链接') >= 0) { joinEl.style.display = 'none'; siteLoginEl.style.display = 'flex'; document.getElementById('siteCancel').style.display = joined ? 'block' : 'none'; }
       else if (joined) { joinEl.style.display = 'flex'; document.getElementById('joinCancel').style.display = 'block'; }
+      // 修复邀请链接注册后白屏：还没进房时进房失败（例如房间加了密码、房间不存在），
+      // 之前进房弹窗一直藏着，错误只写进了藏着的弹窗里，用户只能看到空白聊天区、没法重试。
+      // 现在把弹窗亮出来、显示错误，输了房间密码就能重进；站长在后台时不弹（错误已显示在管理行）。
+      else if (!isSiteAdmin) { joinEl.style.display = 'flex'; document.getElementById('joinCancel').style.display = 'block'; }
       if (m.message.indexOf('密码') >= 0) passwordInput.focus();
     } else if (m.type === 'roomPassword') {
       // 服务端不再回显房间密码：用房主刚输入的密码 + 新 salt 重新派生密钥
