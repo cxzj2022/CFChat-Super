@@ -478,6 +478,7 @@ body.dark .unread-line { background: #3a1414; color: #f87171; }
   <div id="stickerRow"></div>
 </div>
 <div id="themePanel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:13px;color:#757575">聊天背景</span><button id="themeClose" type="button" title="关闭" style="background:#f0f0f0;border:none;border-radius:999px;width:28px;height:28px;font-size:15px;cursor:pointer;color:#3c3c3c;line-height:1">✕</button></div>
   <div id="themeRow"></div>
   <div id="themeCustom">
     <label>背景 <input type="color" id="tcBg" value="#e7ebf0"></label>
@@ -3136,6 +3137,10 @@ document.getElementById('themeBtn').addEventListener('click', function () {
   var p = document.getElementById('themePanel');
   p.style.display = p.style.display === 'block' ? 'none' : 'block';
   if (p.style.display === 'block') { var e = document.getElementById('emojiPanel'); if (e) e.style.display = 'none'; }
+});
+// 主题面板的 ✕ 关闭按钮：之前面板没有关闭入口，手机上只能再进 ⋯ 菜单点一次“聊天背景”才能关，容易误以为卡住了
+document.getElementById('themeClose').addEventListener('click', function () {
+  document.getElementById('themePanel').style.display = 'none';
 });
 applyChatTheme();
 var mediaRecorder = null;
