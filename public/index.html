@@ -1973,6 +1973,15 @@ function connect() {
       renderPinned();
       bannedList = m.banned || [];
       renderBanned();
+      // 成员进房后默认隐藏左侧房间列表（桌面端收起、手机端关闭抽屉）；站长保持原样，方便管理房间；成员点左上 ☰ 可随时再展开
+      if (!isSiteAdmin) {
+        closeSidebar();
+        if (window.innerWidth > 640) {
+          document.body.classList.add('sidebar-hidden');
+          try { localStorage.setItem('chat_sidebar_hidden', '1'); } catch (e) {}
+          document.getElementById('menuBtn').title = '展开房间列表';
+        }
+      }
       renderAnnouncements();
       if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
       applySettings();
@@ -2323,7 +2332,11 @@ function handleFile(file) {
 
 function pushSettings() {
   var kdSel = document.getElementById('setKeepDays');
-  var keepDaysVal = kdSel.value === 'custom' ? Number(document.getElementById('setKeepCustom').value) : Number(kdSel.value);
+  var kdCustomVal = Number(document.getElementById('setKeepCustom').value);
+  // 选了“自定义”但还没填有效天数时先不保存，等用户填完数字、输入框触发 change 再保存；
+  // 否则会先把 keepDays 存成默认值 7，服务端回推设置后把下拉框打回 7 天、自定义输入框又藏起来，表现为“点了自定义没反应”
+  if (kdSel.value === 'custom' && !(kdCustomVal >= 1 && kdCustomVal <= 3650)) return;
+  var keepDaysVal = kdSel.value === 'custom' ? kdCustomVal : Number(kdSel.value);
   if (!(keepDaysVal >= 1 && keepDaysVal <= 3650)) keepDaysVal = 7;
   settings = {
     showHistory: document.getElementById('setHistory').checked,
